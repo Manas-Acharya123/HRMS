@@ -17,6 +17,7 @@ import {
   Calendar,
   TrendingUp,
   Target,
+  Briefcase,
 } from "lucide-react";
 import {
   BarChart,
@@ -30,6 +31,9 @@ import {
   Line,
 } from "recharts";
 import axios from "axios";
+import { CheckInButton } from "@/components/CheckInButton";
+import { LeaveApplicationForm } from "@/components/LeaveApplicationForm";
+import { AchievementBadges } from "@/components/AchievementBadges";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
@@ -247,17 +251,17 @@ export default function OperatorDashboard() {
   const xAxisBarChartProps =
     window.innerWidth < 640 // Tailwind's 'sm' breakpoint is 640px
       ? {
-          angle: -45,
-          textAnchor: "end",
-          height: 70,
-          style: { fontSize: "10px" },
-        }
+        angle: -45,
+        textAnchor: "end",
+        height: 70,
+        style: { fontSize: "10px" },
+      }
       : {
-          angle: 0,
-          textAnchor: "middle",
-          height: 30,
-          style: { fontSize: "12px" },
-        };
+        angle: 0,
+        textAnchor: "middle",
+        height: 30,
+        style: { fontSize: "12px" },
+      };
 
   return (
     <Layout>
@@ -271,10 +275,30 @@ export default function OperatorDashboard() {
             My Task Performance Dashboard
           </h1>
           <p className="text-sm sm:text-base text-gray-500">
-            <span className="text-[1rem] font-semibold">{greetings} 👋</span> <br/>
+            <span className="text-[1rem] font-semibold">{greetings} 👋</span> <br />
             Task Management Hub • {new Date().toLocaleDateString("en-US", { dateStyle: "long" })}
           </p>
         </div>
+
+        {/* Check-In/Check-Out Work Status Card */}
+        <Card className="p-4 sm:p-6 bg-gradient-to-r from-blue-50 to-indigo-50 border-blue-200 shadow-md hover:shadow-lg transition-shadow">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div className="flex items-start gap-3">
+              <div className="p-3 bg-blue-100 rounded-full">
+                <Briefcase className="h-5 w-5 sm:h-6 sm:w-6 text-blue-600" />
+              </div>
+              <div>
+                <h3 className="font-semibold text-base sm:text-lg text-gray-800">
+                  Work Status
+                </h3>
+                <p className="text-xs sm:text-sm text-gray-600 mt-1">
+                  Mark your availability for work
+                </p>
+              </div>
+            </div>
+            <CheckInButton />
+          </div>
+        </Card>
 
         {/* Stats Grid - Optimized for mobile */}
         <div className="grid gap-4 grid-cols-2 lg:grid-cols-4">
@@ -489,12 +513,12 @@ export default function OperatorDashboard() {
                           )}
                           {(task.hoursUsed !== undefined ||
                             task.hoursAllocated !== undefined) && (
-                            <span className="flex items-center gap-1">
-                              <Clock className="h-2.5 w-2.5" />
-                              {task.hoursUsed || 0}/{task.hoursAllocated || "?"}
-                              h Used
-                            </span>
-                          )}
+                              <span className="flex items-center gap-1">
+                                <Clock className="h-2.5 w-2.5" />
+                                {task.hoursUsed || 0}/{task.hoursAllocated || "?"}
+                                h Used
+                              </span>
+                            )}
                           {task.dueDate && (
                             <span className="flex items-center gap-1">
                               <Calendar className="h-2.5 w-2.5" />
@@ -565,7 +589,10 @@ export default function OperatorDashboard() {
             </div>
           </Card>
         )}
+
+        {/* Achievement Badges - At the Bottom */}
+        <AchievementBadges />
       </div>
-    </Layout>
+    </Layout >
   );
 }

@@ -9,8 +9,9 @@ import {
   LogOut,
   Clock,
   PersonStanding,
-  Menu, 
-  X, 
+  Menu,
+  X,
+  CalendarDays,
 } from "lucide-react";
 import { useAuth } from "@/pages/AuthContext";
 
@@ -21,13 +22,13 @@ interface LayoutProps {
 // --- LOGO VARIABLES ---
 const DESKTOP_LOGO_URL = "https://i0.wp.com/dotspeaks.com/wp-content/uploads/2025/07/Dotspeaks-logo_bg.png?fit=2560%2C591&ssl=1";
 // Placeholder for mobile logo based on your image
-const MOBILE_LOGO_PLACEHOLDER = "D"; 
+const MOBILE_LOGO_PLACEHOLDER = "D";
 // ----------------------
 
 export const Layout = ({ children }: LayoutProps) => {
   const location = useLocation();
   const navigate = useNavigate();
-  const { user, loading, setUser,  } = useAuth();
+  const { user, loading, setUser, } = useAuth();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
   if (loading) return <div className="p-6">Loading...</div>;
@@ -50,36 +51,39 @@ export const Layout = ({ children }: LayoutProps) => {
   const getNavItems = () => {
     // ... (Navigation logic remains the same)
     const common = [
-        { icon: LayoutDashboard, label: "Dashboard", path: `/${role}` },
+      { icon: LayoutDashboard, label: "Dashboard", path: `/${role}` },
     ];
 
     if (role === "manager") {
-        return [
-          ...common,
-          { icon: Users, label: "Employees", path: "/tasks" },
-          { icon: Clock, label: "My Task", path: "/timesheet" },
-          { icon: BarChart3, label: "Performance", path: "/performance" },
-          { icon: FileText, label: "Reports", path: "/manager/reports" },
-          { icon: PersonStanding, label: "My HRM", path: "/manager/hrm" },
-        ];
+      return [
+        ...common,
+        { icon: Users, label: "Employees", path: "/tasks" },
+        { icon: CalendarDays, label: "Calendar", path: "/calendar" },
+        { icon: FileText, label: "Leave Management", path: "/leave-management" },
+        { icon: Clock, label: "My Task", path: "/timesheet" },
+        { icon: BarChart3, label: "Performance", path: "/performance" },
+        { icon: FileText, label: "Reports", path: "/manager/reports" },
+        { icon: PersonStanding, label: "My HRM", path: "/manager/hrm" },
+      ];
     }
 
     if (role === "project_manager") {
-        return [
-          ...common,
-          { icon: Users, label: "Managers", path: "/tasks" },
-          { icon: BarChart3, label: "Performance", path: "/performance" },
-          { icon: PersonStanding, label: "Employee Assign", path: "/project_manager/employee-assignment" },
-          { icon: FileText, label: "Reports", path: "/manager/reports" },
-        ];
+      return [
+        ...common,
+        { icon: Users, label: "Managers", path: "/tasks" },
+        { icon: BarChart3, label: "Performance", path: "/performance" },
+        { icon: PersonStanding, label: "Employee Assign", path: "/project_manager/employee-assignment" },
+        { icon: FileText, label: "Reports", path: "/manager/reports" },
+      ];
     }
 
     if (role === "operator") {
-        return [
-          ...common,
-          { icon: Clock, label: "My Task", path: "/timesheet" },
-          { icon: PersonStanding, label: "My HRM", path: "/operator/hrm" },
-        ];
+      return [
+        ...common,
+        { icon: FileText, label: "Apply Leave", path: "/apply-leave" },
+        { icon: Clock, label: "My Task", path: "/timesheet" },
+        { icon: PersonStanding, label: "My HRM", path: "/operator/hrm" },
+      ];
     }
 
     return [];
@@ -89,31 +93,35 @@ export const Layout = ({ children }: LayoutProps) => {
 
   return (
     // Set min-h-screen on the overall container
-    <div className="min-h-screen bg-background"> 
-      
+    <div className="min-h-screen bg-background">
+
       {/* 🔴 MOBILE HEADER (Hamburger left, Logo right) 🔴 */}
       <header className="lg:hidden sticky top-0 z-50 bg-white shadow-md p-4 flex items-center justify-between">
         {/* Hamburger Icon (Left) */}
-        <Button 
-          variant="ghost" 
-          size="icon" 
+        <Button
+          variant="ghost"
+          size="icon"
           onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-          className="text-[#2a00b7] hover:bg-gray-100 order-1" 
+          className="text-[#2a00b7] hover:bg-gray-100 order-1"
         >
           {isSidebarOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
         </Button>
         {/* Mobile Logo (Right) */}
-        <div className="h-8 w-8 bg-red-600 rounded-full flex items-center justify-center text-white text-lg font-bold order-2"> 
-             {MOBILE_LOGO_PLACEHOLDER} 
+        <div className="h-8 w-8 bg-red-600 rounded-full flex items-center justify-center text-white text-lg font-bold order-2">
+          {MOBILE_LOGO_PLACEHOLDER}
         </div>
       </header>
 
       {/* 🔵 SIDEBAR - **Fixed on all screen sizes** except for the translate property 🔵 */}
       <aside
         className={`fixed inset-y-0 left-0 z-40 w-60 bg-[#2a00b7] text-white flex flex-col shadow-lg 
-          transform transition-transform duration-300 ease-in-out
-          ${isSidebarOpen ? "translate-x-0" : "-translate-x-full"}
-          lg:translate-x-0 lg:w-60 lg:h-screen`} // Removed lg:static
+          transition-all duration-500 ease-in-out
+          ${isSidebarOpen ? "translate-x-0 opacity-100" : "-translate-x-full opacity-0"}
+          lg:translate-x-0 lg:opacity-100 lg:w-60 lg:h-screen`}
+        style={{
+          transitionProperty: 'transform, opacity',
+          transitionTimingFunction: 'cubic-bezier(0.4, 0, 0.2, 1)',
+        }}
       >
         {/* Desktop Logo */}
         <div className="flex items-center justify-center h-20 border-b border-white/20">
@@ -133,21 +141,22 @@ export const Layout = ({ children }: LayoutProps) => {
             return (
               <Link key={item.path} to={item.path} onClick={() => setIsSidebarOpen(false)}>
                 <div
-                  className={`flex items-center gap-3 px-4 py-3 rounded-lg font-medium cursor-pointer transition-all duration-200 ${
-                    isActive
-                      ? "bg-white text-[#2a00b7]"
-                      : "text-white hover:bg-white/10"
-                  }`}
+                  className={`flex items-center gap-3 px-4 py-3 rounded-lg font-medium cursor-pointer transition-all duration-300 transform ${isActive
+                    ? "bg-white text-[#2a00b7] scale-105 shadow-lg"
+                    : "text-white hover:bg-white/10 hover:scale-105 hover:translate-x-1"
+                    }`}
+                  style={{
+                    transitionProperty: 'all',
+                    transitionTimingFunction: 'cubic-bezier(0.4, 0, 0.2, 1)',
+                  }}
                 >
                   <Icon
-                    className={`h-5 w-5 transition-colors duration-200 ${
-                      isActive ? "text-red-500" : "text-white"
-                    }`}
+                    className={`h-5 w-5 transition-all duration-300 ${isActive ? "text-red-500 scale-110" : "text-white"
+                      }`}
                   />
                   <span
-                    className={`transition-colors duration-200 ${
-                      isActive ? "text-[#2a00b7]" : "text-white"
-                    }`}
+                    className={`transition-all duration-300 ${isActive ? "text-[#2a00b7] font-bold" : "text-white"
+                      }`}
                   >
                     {item.label}
                   </span>
@@ -181,7 +190,7 @@ export const Layout = ({ children }: LayoutProps) => {
 
       {/* Backdrop for mobile */}
       {isSidebarOpen && (
-        <div 
+        <div
           className="fixed inset-0 z-30 bg-black/50 lg:hidden"
           onClick={() => setIsSidebarOpen(false)}
         ></div>
@@ -193,7 +202,7 @@ export const Layout = ({ children }: LayoutProps) => {
         <div
           className={
             location.pathname.includes("/hrm")
-              ? "pt-6 pl-2 pr-6" 
+              ? "pt-6 pl-2 pr-6"
               : "p-4 sm:p-6 md:p-8"
           }
         >

@@ -11,7 +11,6 @@ generator client {
 datasource db {
   provider  = "postgresql"
   url       = env("DATABASE_URL")
-  directUrl = env("DIRECT_URL")
 }
 
 enum Role {
@@ -63,6 +62,12 @@ model Employee {
   roleTitle  String // "Senior Developer", "UI/UX Designer"
   department String? // "Engineering" / "Design" / "Operations"
   status     String   @default("Active") // Active / On Leave
+  
+  // Check-in/Check-out tracking
+  isCheckedIn  Boolean   @default(false)
+  lastCheckIn  DateTime?
+  lastCheckOut DateTime?
+  
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 }

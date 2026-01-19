@@ -57,6 +57,9 @@ router.get(
         name: emp.name,
         role: emp.roleTitle,
         email: emp.user.email,
+        isCheckedIn: emp.isCheckedIn,
+        lastCheckIn: emp.lastCheckIn?.toISOString(),
+        lastCheckOut: emp.lastCheckOut?.toISOString(),
         tasks: emp.user.tasksAssigned
           .filter((task) => {
             if (!task.isDeleted) {
@@ -658,6 +661,143 @@ router.get(
     } catch (err) {
       console.error("Error fetching employee performance:", err);
       res.status(500).json({ error: "Internal server error" });
+    }
+  }
+);
+
+// Check-in endpoint (employees only)
+router.post("/check-in", auth, requireRole("OPERATOR"), async (req, res) => {
+  try {
+    const userId = req.user!.id;
+
+    const employee = await prisma.employee.findUnique({
+      where: { userId },
+    });
+
+    if (!employee) {
+      return res.status(404).json({ error: "Employee profile not found" });
+    }
+
+    const updated = await prisma.employee.update({
+      where: { id: employee.id },
+      data: {
+        isCheckedIn: true,
+        lastCheckIn: new Date(),
+      },
+    });
+
+    res.json({
+      success: true,
+      message: "Checked in successfully",
+      isCheckedIn: updated.isCheckedIn,
+      lastCheckIn: updated.lastCheckIn,
+    });
+  } catch (err) {
+    console.error("Check-in error:", err);
+    res.status(500).json({ error: "Failed to check in" });
+  }
+});
+
+// Check-out endpoint (employees only)
+router.post("/check-out", auth, requireRole("OPERATOR"), async (req, res) => {
+  try {
+    const userId = req.user!.id;
+
+    const employee = await prisma.employee.findUnique({
+      where: { userId },
+    });
+
+    if (!employee) {
+      return res.status(404).json({ error: "Employee profile not found" });
+    }
+
+    const updated = await prisma.employee.update({
+      where: { id: employee.id },
+      data: {
+        isCheckedIn: false,
+        lastCheckOut: new Date(),
+      },
+    });
+
+    res.json({
+      success: true,
+      message: "Checked out successfully",
+      isCheckedIn: updated.isCheckedIn,
+      lastCheckOut: updated.lastCheckOut,
+    });
+  } catch (err) {
+    console.error("Check-out error:", err);
+    res.status(500).json({ error: "Failed to check out" });
+  }
+});
+
+// Get check-in status for current employee
+router.get("/my-status", auth, requireRole("OPERATOR"), async (req, res) => {
+  try {
+    const userId = req.user!.id;
+
+    const employee = await prisma.employee.findUnique({
+      where: { userId },
+      select: {
+        isCheckedIn: true,
+        lastCheckIn: true,
+        lastCheckOut: true,
+      },
+    });
+
+    if (!employee) {
+      return res.status(404).json({ error: "Employee profile not found" });
+    }
+
+    res.json({
+      isCheckedIn: employee.isCheckedIn,
+      lastCheckIn: employee.lastCheckIn,
+      lastCheckOut: employee.lastCheckOut,
+    });
+  } catch (err) {
+    console.error("Status fetch error:", err);
+    res.status(500).json({ error: "Failed to fetch status" });
+  }
+});
+
+// Get all employees status (managers only, for polling)
+router.get(
+  "/status",
+  auth,
+  requireRole("MANAGER", "PROJECT_MANAGER"),
+  async (req, res) => {
+    try {
+      const managerId = req.user!.id;
+
+      const employees = await prisma.employee.findMany({
+        where: { managerId },
+        select: {
+          id: true,
+          name: true,
+          user: {
+            select: {
+              email: true,
+            },
+          },
+          isCheckedIn: true,
+          lastCheckIn: true,
+          lastCheckOut: true,
+        },
+      });
+
+      const formatted = employees.map((emp) => ({
+        id: emp.id,
+        name: emp.name,
+        email: emp.user.email,
+        isCheckedIn: emp.isCheckedIn,
+        lastCheckIn: emp.lastCheckIn,
+        lastCheckOut: emp.lastCheckOut,
+      }));
+
+      res.json(formatted);
+    } catch (err) {
+      console.error("Status poll error:", err);
+      res.status(500).json({ error: "Failed to fetch employee status" });
     }
   }
 );

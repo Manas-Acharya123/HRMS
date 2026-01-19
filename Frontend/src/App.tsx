@@ -17,6 +17,9 @@ import HrmManagerDashboard from "./pages/ProjectManager/hrmDashboardManager";
 import MainDashboard from "./pages/MainManager/mainDashboard";
 import { AuthProvider } from "./pages/AuthContext";
 import AssignmentDashboard from "./pages/MainManager/EmployeeAssignment";
+import { Calendar } from "./pages/ProjectManager/Calendar";
+import { LeaveManagement } from "./pages/ProjectManager/LeaveManagement";
+import { EmployeeLeaveApplication } from "./pages/EmployeeLeaveApplication";
 
 const queryClient = new QueryClient();
 
@@ -33,6 +36,8 @@ const App = () => (
             <Route path="/manager" element={<ManagerDashboard />} />
             <Route path="/project_manager" element={<MainDashboard />} />
             <Route path="/tasks" element={<EmployeeManagerDashboard />} />
+            <Route path="/calendar" element={<Calendar />} />
+            <Route path="/leave-management" element={<LeaveManagement />} />
             <Route
               path="/performance"
               element={<EmployeePerformanceDashboard />}
@@ -40,6 +45,7 @@ const App = () => (
             <Route path="/manager/reports" element={<TeamReportsDashboard />} />
             <Route path="/manager/hrm" element={<HrmManagerDashboard />} />
             <Route path="/operator" element={<OperatorDashboard />} />
+            <Route path="/apply-leave" element={<EmployeeLeaveApplication />} />
             <Route path="/project_manager/employee-assignment" element={<AssignmentDashboard />} />
             <Route path="/timesheet" element={<EmployeeTaskTimeline />} />
             <Route path="/operator/hrm" element={<HrmDashboard />} />

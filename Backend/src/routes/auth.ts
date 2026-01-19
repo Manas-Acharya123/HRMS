@@ -8,6 +8,129 @@ import { auth } from "../middleware/auth";
 
 const router = Router();
 
+// Development-only login route with hardcoded credentials
+const HARDCODED_DEV_USERS = {
+  "pm@dotspeaks.com": { password: "pm123456", role: "MANAGER", name: "Project Manager" },
+  "manager@dotspeaks.com": { password: "manager123", role: "MANAGER", name: "Manager" },
+  "employee@dotspeaks.com": { password: "employee123", role: "OPERATOR", name: "Employee" }
+};
+
+router.post("/dev-login", async (req, res) => {
+  try {
+    const { email, password } = req.body;
+
+    // Validate required fields
+    if (!email || !password) {
+      return res.status(400).json({
+        error: "Missing required fields",
+        message: "Both email and password are required"
+      });
+    }
+
+    // Validate email format
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+      return res.status(400).json({
+        error: "Invalid email format",
+        message: "Please provide a valid email address"
+      });
+    }
+
+    // Check if user exists in hardcoded credentials
+    const devUser = HARDCODED_DEV_USERS[email as keyof typeof HARDCODED_DEV_USERS];
+
+    if (!devUser) {
+      return res.status(401).json({
+        error: "Invalid credentials",
+        message: "Email or password is incorrect"
+      });
+    }
+
+    // Validate password
+    if (devUser.password !== password) {
+      return res.status(401).json({
+        error: "Invalid credentials",
+        message: "Email or password is incorrect"
+      });
+    }
+
+    // Validate role
+    const validRoles = ["MANAGER", "OPERATOR"];
+    if (!validRoles.includes(devUser.role)) {
+      return res.status(403).json({
+        error: "Invalid role",
+        message: "User role is not authorized for this application"
+      });
+    }
+
+    // Find or create user in database
+    let user = await prisma.user.findUnique({ where: { email } });
+
+    if (!user) {
+      user = await prisma.user.create({
+        data: {
+          email,
+          password: "", // No password stored for dev users (handled by hardcoded credentials)
+          role: devUser.role as any,
+        },
+      });
+
+      // Create employee profile if needed
+      if (devUser.role === "MANAGER" || devUser.role === "OPERATOR") {
+        await prisma.employee.create({
+          data: {
+            userId: user.id,
+            name: devUser.name,
+            roleTitle: devUser.role,
+            department: null,
+            managerId: null,
+          },
+        });
+      }
+    } else {
+      // Ensure existing user has correct role
+      if (user.role !== devUser.role) {
+        user = await prisma.user.update({
+          where: { id: user.id },
+          data: { role: devUser.role as any },
+        });
+      }
+    }
+
+    // Generate JWT token with role-based claims
+    const appToken = jwt.sign(
+      {
+        id: user.id,
+        role: user.role,
+        email: user.email,
+        type: "dev-login",
+        permissions: devUser.role === "MANAGER"
+          ? ["read", "write", "manage_employees", "assign_tasks"]
+          : ["read", "update_own_tasks"]
+      },
+      process.env.JWT_SECRET || "dev-secret-key-change-in-production",
+      { expiresIn: "7d" }
+    );
+
+    console.log(`✓ Dev login successful: ${email} (${user.role})`);
+
+    res.json({
+      token: appToken,
+      role: user.role,
+      userId: user.id,
+      email: user.email,
+      name: devUser.name,
+      message: "Login successful"
+    });
+  } catch (e: any) {
+    console.error("Dev login error:", e);
+    res.status(500).json({
+      error: "Login failed",
+      message: e?.message || "An unexpected error occurred during login"
+    });
+  }
+});
+
 router.post("/register", async (req, res) => {
   try {
     const { email, password, role, name, roleTitle, department } = req.body;
@@ -230,7 +353,7 @@ router.get("/me", auth, async (req, res) => {
       email: user.email,
       role: user.role,
     });
-  } catch (error) {}
+  } catch (error) { }
 });
 
 router.get("/go-to-hrm", ensureFreshKeycloakToken, async (req, res) => {

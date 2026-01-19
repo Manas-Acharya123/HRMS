@@ -62,6 +62,7 @@ import {
   DropdownMenuSubContent,
 } from "@/components/ui/dropdown-menu";
 import { useToast } from "@/hooks/use-toast";
+import { StatusIndicator } from "@/components/StatusIndicator";
 
 // --- Type Definitions (omitted for brevity, assume they are the same) ---
 interface Comment {
@@ -92,6 +93,9 @@ interface Employee {
   name: string;
   role: string;
   email: string;
+  isCheckedIn?: boolean;
+  lastCheckIn?: string;
+  lastCheckOut?: string;
   tasks: Task[];
 }
 
@@ -548,8 +552,8 @@ const TaskCommentPanel = ({
             >
               <div
                 className={`max-w-[85%] sm:max-w-[75%] px-3 py-2 rounded-2xl text-xs sm:text-sm shadow-sm relative ${isOwnRole
-                    ? "bg-blue-600 text-white rounded-br-none"
-                    : "bg-gray-200 text-gray-800 rounded-bl-none"
+                  ? "bg-blue-600 text-white rounded-br-none"
+                  : "bg-gray-200 text-gray-800 rounded-bl-none"
                   }`}
               >
                 <p className="break-words">{c.content}</p>
@@ -999,6 +1003,39 @@ export function EmployeeManagerDashboard() {
   useEffect(() => {
     fetchEmployees();
   }, [fetchEmployees]);
+
+  // Listen for check-in status changes and update from localStorage
+  useEffect(() => {
+    const updateEmployeeStatus = () => {
+      setEmployees((prevEmployees) =>
+        prevEmployees.map((emp) => {
+          const checkInStatus = localStorage.getItem(`checkIn_${emp.email}`);
+          return {
+            ...emp,
+            isCheckedIn: checkInStatus === "true"
+          };
+        })
+      );
+    };
+
+    // Update immediately
+    updateEmployeeStatus();
+
+    // Listen for custom check-in events
+    const handleStatusChange = (e: Event) => {
+      updateEmployeeStatus();
+    };
+
+    window.addEventListener('checkInStatusChanged', handleStatusChange);
+
+    // Also poll localStorage every 2 seconds as backup
+    const pollInterval = setInterval(updateEmployeeStatus, 2000);
+
+    return () => {
+      window.removeEventListener('checkInStatusChanged', handleStatusChange);
+      clearInterval(pollInterval);
+    };
+  }, [employees.length]);
 
   // Handle selected employee persistence/update
   useEffect(() => {
@@ -1563,24 +1600,25 @@ export function EmployeeManagerDashboard() {
                 <div
                   key={emp.id}
                   className={`p-3 rounded-lg cursor-pointer flex items-center justify-between transition-all duration-150 text-sm ${selectedEmployee?.id === emp.id
-                      ? "bg-[#0000cc] text-white shadow-md"
-                      : "hover:bg-gray-100 border border-gray-200"
+                    ? "bg-[#0000cc] text-white shadow-md"
+                    : "hover:bg-gray-100 border border-gray-200"
                     }`}
                   onClick={() => setSelectedEmployee(emp)}
                 >
                   <div className="flex items-center gap-3">
+                    <StatusIndicator isCheckedIn={emp.isCheckedIn ?? false} size="sm" />
                     <User
                       className={`h-4 w-4 ${selectedEmployee?.id === emp.id
-                          ? "text-red-500"
-                          : "text-[#0000cc]"
+                        ? "text-red-500"
+                        : "text-[#0000cc]"
                         }`}
                     />
                     <div>
                       <h4 className="font-semibold leading-none">{emp.name}</h4>
                       <p
                         className={`text-xs ${selectedEmployee?.id === emp.id
-                            ? "text-white/80"
-                            : "text-gray-500"
+                          ? "text-white/80"
+                          : "text-gray-500"
                           }`}
                       >
                         {emp.role}
